@@ -31,13 +31,18 @@ function setAuthCookies(res, accessToken, refreshToken) {
     path: '/api/auth',
   });
 
-  issueCsrfCookie(res);
+  return issueCsrfCookie(res);
 }
 
 function clearAuthCookies(res) {
-  res.clearCookie('accessToken', { path: '/' });
-  res.clearCookie('refreshToken', { path: '/api/auth' });
-  res.clearCookie('csrfToken', { path: '/' });
+  const isProd = env.nodeEnv === 'production';
+  const baseOptions = {
+    secure: isProd || env.cookieSameSite === 'none',
+    sameSite: env.cookieSameSite,
+  };
+  res.clearCookie('accessToken', { ...baseOptions, path: '/' });
+  res.clearCookie('refreshToken', { ...baseOptions, path: '/api/auth' });
+  res.clearCookie('csrfToken', { ...baseOptions, path: '/' });
 }
 
 export async function login(req, res, next) {
@@ -49,7 +54,7 @@ export async function login(req, res, next) {
       meta: { userAgent: req.headers['user-agent'], ipAddress: req.ip },
     });
 
-    setAuthCookies(res, accessToken, refreshToken);
+    const csrfToken = setAuthCookies(res, accessToken, refreshToken);
     await recordAuditLog({
       businessId: user.businessId,
       user,
@@ -59,7 +64,7 @@ export async function login(req, res, next) {
       ipAddress: req.ip,
     });
 
-    res.json({ success: true, user });
+    res.json({ success: true, user, csrfToken });
   } catch (err) {
     next(err);
   }
@@ -73,8 +78,8 @@ export async function refresh(req, res, next) {
       ipAddress: req.ip,
     });
 
-    setAuthCookies(res, accessToken, refreshToken);
-    res.json({ success: true, user });
+    const csrfToken = setAuthCookies(res, accessToken, refreshToken);
+    res.json({ success: true, user, csrfToken });
   } catch (err) {
     clearAuthCookies(res);
     next(err);
@@ -102,7 +107,8 @@ export async function logout(req, res, next) {
 }
 
 export async function getMe(req, res) {
-  res.json({ success: true, user: req.user });
+  const csrfToken = req.cookies?.csrfToken || issueCsrfCookie(res);
+  res.json({ success: true, user: req.user, csrfToken });
 }
 
 export async function forgotPassword(req, res, next) {
