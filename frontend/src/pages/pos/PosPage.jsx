@@ -16,6 +16,7 @@ import {
 import api from '@/services/api';
 import { formatCurrency } from '@/config/business/localization.config';
 import { orderingConfig } from '@/config/business/ordering.config';
+import { isModuleEnabled } from '@/config/business/features.config';
 import { enqueueOfflineOrder, getOfflineQueue, syncOfflineOrders } from '@/utils/offlineQueue';
 import { generateUuid } from '@/utils/uuid';
 import { downloadOrderInvoicePdf } from '@/utils/invoiceGenerator';
@@ -293,9 +294,9 @@ export function PosPage() {
   if (loading) return <LoadingState label="Loading POS terminal..." />;
 
   return (
-    <div className="flex flex-col lg:flex-row gap-4 h-[calc(100vh-110px)]">
+    <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-110px)]">
       {/* Left: Catalog */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 lg:overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 mb-3">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
@@ -339,7 +340,7 @@ export function PosPage() {
         </div>
 
         {/* Product Grid */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 pr-1 content-start">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 content-start lg:flex-1 lg:overflow-y-auto lg:pr-1">
           {filteredProducts.map((product) => (
             <Card
               key={product._id}
@@ -372,9 +373,9 @@ export function PosPage() {
       </div>
 
       {/* Right: Cart & Billing */}
-      <Card className="w-full lg:w-[var(--pos-cart-width,380px)] flex flex-col shrink-0 overflow-hidden">
+      <Card className="w-full lg:w-[var(--pos-cart-width,380px)] flex flex-col shrink-0 lg:overflow-hidden">
         <CardHeader className="py-3 px-4 border-b border-[var(--color-border)]">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <CardTitle>Current Order</CardTitle>
             <div className="flex gap-1">
               {['dine-in', 'takeaway', 'delivery'].map((type) => (
@@ -395,31 +396,35 @@ export function PosPage() {
         </CardHeader>
 
         {/* Table & Customer quick fields */}
-        <div className="grid grid-cols-2 gap-2 p-3 border-b border-[var(--color-border)]">
-          {orderType === 'dine-in' && (
-            <select
-              value={selectedTableId}
-              onChange={(e) => setSelectedTableId(e.target.value)}
-              className="h-9 rounded-[var(--radius-input)] border border-[var(--color-input-border)] bg-[var(--color-input-background)] px-2 text-xs"
-            >
-              <option value="">Select Table</option>
-              {tables.map((t) => (
-                <option key={t._id} value={t._id}>
-                  Table {t.tableNumber} ({t.status})
-                </option>
-              ))}
-            </select>
-          )}
-          <Input
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-            placeholder="Customer name"
-            className="h-9 text-xs"
-          />
-        </div>
+        {(orderType === 'dine-in' || isModuleEnabled('customers')) && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 border-b border-[var(--color-border)]">
+            {orderType === 'dine-in' && (
+              <select
+                value={selectedTableId}
+                onChange={(e) => setSelectedTableId(e.target.value)}
+                className="h-9 rounded-[var(--radius-input)] border border-[var(--color-input-border)] bg-[var(--color-input-background)] px-2 text-xs"
+              >
+                <option value="">Select Table</option>
+                {tables.map((t) => (
+                  <option key={t._id} value={t._id}>
+                    Table {t.tableNumber} ({t.status})
+                  </option>
+                ))}
+              </select>
+            )}
+            {isModuleEnabled('customers') && (
+              <Input
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                placeholder="Customer name"
+                className="h-9 text-xs"
+              />
+            )}
+          </div>
+        )}
 
         {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+        <div className="max-h-[45vh] lg:max-h-none lg:flex-1 overflow-y-auto p-3 space-y-2">
           {cart.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-[var(--color-text-muted)]">
               Tap items on the left to add to cart

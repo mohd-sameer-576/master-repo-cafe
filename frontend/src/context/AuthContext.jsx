@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import api from '@/services/api';
 
 const AuthContext = createContext(null);
+const SESSION_FLAG = 'pos_session_active';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -10,14 +11,16 @@ export function AuthProvider({ children }) {
 
   const fetchSession = useCallback(async () => {
     try {
-      const [meRes, healthRes] = await Promise.allSettled([
-        api.get('/auth/me'),
-        api.get('/health'),
-      ]);
+      const hasActiveTabSession = sessionStorage.getItem(SESSION_FLAG) === '1';
+      const healthPromise = api.get('/health');
+      const mePromise = hasActiveTabSession ? api.get('/auth/me') : Promise.resolve(null);
 
-      if (meRes.status === 'fulfilled') {
+      const [meRes, healthRes] = await Promise.allSettled([mePromise, healthPromise]);
+
+      if (meRes.status === 'fulfilled' && meRes.value?.data?.user) {
         setUser(meRes.value.data.user);
       } else {
+        sessionStorage.removeItem(SESSION_FLAG);
         setUser(null);
       }
 
@@ -25,6 +28,7 @@ export function AuthProvider({ children }) {
         setBackendModules(healthRes.value.data.modules || null);
       }
     } catch {
+      sessionStorage.removeItem(SESSION_FLAG);
       setUser(null);
     } finally {
       setLoading(false);
@@ -33,13 +37,17 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     fetchSession();
-    const handleUnauthorized = () => setUser(null);
+    const handleUnauthorized = () => {
+      sessionStorage.removeItem(SESSION_FLAG);
+      setUser(null);
+    };
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
   }, [fetchSession]);
 
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
+    sessionStorage.setItem(SESSION_FLAG, '1');
     setUser(res.data.user);
     return res.data.user;
   };
@@ -48,6 +56,7 @@ export function AuthProvider({ children }) {
     try {
       await api.post('/auth/logout');
     } finally {
+      sessionStorage.removeItem(SESSION_FLAG);
       setUser(null);
     }
   };

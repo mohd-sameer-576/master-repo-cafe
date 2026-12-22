@@ -77,10 +77,10 @@ export function KdsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
-            <ChefHat className="h-6 w-6 text-[var(--color-primary)]" />
+          <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
+            <ChefHat className="h-6 w-6 text-[var(--color-primary)] shrink-0" />
             Kitchen Display System (KDS)
           </h2>
           <p className="text-sm text-[var(--color-text-secondary)]">
@@ -90,9 +90,9 @@ export function KdsPage() {
         <Badge variant="primary">{orders.length} Active Tickets</Badge>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 items-start">
         {lanes.map((lane) => (
-          <div key={lane.title} className="space-y-3 rounded-[var(--radius-card)] bg-[var(--color-secondary)] p-3">
+          <div key={lane.title} className="min-w-0 space-y-3 rounded-[var(--radius-card)] bg-[var(--color-secondary)] p-3">
             <div className="flex items-center justify-between px-1">
               <h3 className="text-sm font-bold">{lane.title}</h3>
               <Badge variant={lane.badge}>{lane.items.length}</Badge>
@@ -101,54 +101,56 @@ export function KdsPage() {
             {lane.items.length === 0 ? (
               <p className="py-8 text-center text-xs text-[var(--color-text-muted)]">No tickets</p>
             ) : (
-              lane.items.map((order) => (
-                <Card key={order._id}>
-                  <CardHeader className="p-3 pb-2">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-sm">{order.orderNumber}</CardTitle>
-                      <div className="flex items-center gap-1.5">
-                        {order.priority === 'high' && (
-                          <Badge variant="error">
-                            <Flame className="h-3 w-3 mr-1" />
-                            Priority
-                          </Badge>
-                        )}
-                        <Badge variant="default" className="uppercase text-[10px]">
-                          {order.tableNumber ? `T-${order.tableNumber}` : order.orderType}
-                        </Badge>
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-[var(--color-text-muted)] flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {new Date(order.createdAt).toLocaleTimeString()} • {order.orderSource.toUpperCase()}
-                    </p>
-                  </CardHeader>
-                  <CardContent className="p-3 pt-0 space-y-2">
-                    <div className="divide-y divide-[var(--color-border)] text-xs">
-                      {(order.items || []).map((item, i) => (
-                        <div key={i} className="py-1.5">
-                          <div className="flex justify-between font-medium">
-                            <span>{item.quantity}x {item.name}</span>
-                          </div>
-                          {item.specialInstructions && (
-                            <p className="text-[11px] italic text-[var(--color-accent)]">
-                              Note: {item.specialInstructions}
-                            </p>
+              <div className="space-y-3 max-h-[60vh] lg:max-h-[calc(100vh-220px)] overflow-y-auto pr-0.5">
+                {lane.items.map((order) => (
+                  <Card key={order._id} className="min-w-0">
+                    <CardHeader className="p-3 pb-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <CardTitle className="text-sm break-all">{order.orderNumber}</CardTitle>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {order.priority === 'high' && (
+                            <Badge variant="error">
+                              <Flame className="h-3 w-3 mr-1" />
+                              Priority
+                            </Badge>
                           )}
+                          <Badge variant="default" className="uppercase text-[10px]">
+                            {order.tableNumber ? `T-${order.tableNumber}` : order.orderType}
+                          </Badge>
                         </div>
-                      ))}
-                    </div>
-                    <Button
-                      size="sm"
-                      className="w-full"
-                      onClick={() => advanceStatus(order._id, lane.nextStatus)}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      {lane.nextLabel}
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))
+                      </div>
+                      <p className="text-[11px] text-[var(--color-text-muted)] flex items-center gap-1">
+                        <Clock className="h-3 w-3 shrink-0" />
+                        {new Date(order.createdAt).toLocaleTimeString()} • {order.orderSource.toUpperCase()}
+                      </p>
+                    </CardHeader>
+                    <CardContent className="p-3 pt-0 space-y-2">
+                      <div className="divide-y divide-[var(--color-border)] text-xs">
+                        {(order.items || []).map((item, i) => (
+                          <div key={i} className="py-1.5">
+                            <div className="flex justify-between font-medium break-words">
+                              <span>{item.quantity}x {item.name}</span>
+                            </div>
+                            {item.specialInstructions && (
+                              <p className="text-[11px] italic text-[var(--color-accent)] break-words">
+                                Note: {item.specialInstructions}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        onClick={() => advanceStatus(order._id, lane.nextStatus)}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        {lane.nextLabel}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             )}
           </div>
         ))}

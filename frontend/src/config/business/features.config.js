@@ -14,7 +14,7 @@ export const featuresConfig = {
   kitchenDisplay: true,
   products: true,
   inventory: true,
-  customers: true,
+  customers: false,
   staff: true,
   suppliers: true,
   expenses: true,
